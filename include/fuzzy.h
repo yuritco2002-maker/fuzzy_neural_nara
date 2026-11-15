@@ -1,4 +1,4 @@
-#indef FUZZY_H
+#ifndef FUZZY_H
 #define FUZZY_H
 
 float triangulo(float a, float b, float c, float x);
