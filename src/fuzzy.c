@@ -84,14 +84,73 @@ float saida(int conjunto, float a, float b, float c, float v){
     }
 }
 
-float fuzzy(float a, float b, float c, float v_1, float v_2, float d) {
+float fuzzy(float a, float b, float c, float d, float e, float f, float dx, float v_1, float v_2, float dist) {
     float lento_1 = trapezio(a, b, v_1);
     float normal_1 = triangulo(a, b, c, v_1);
     float rapido_1 = trapezio_invertido(b, c, v_1);
     float lento_2 = trapezio(a, b, v_2);
     float normal_2 = triangulo(a, b, c, v_2);
     float rapido_2 = trapezio_invertido(b, c, v_2);
-    float perto = trapezio(d, e, d);
-    float medio = triangulo(d, e, f, d);
-    float longe = trapezio_invertido(e, f, d);
+    float perto = trapezio(d, e, dist);
+    float medio = triangulo(d, e, f, dist);
+    float longe = trapezio_invertido(e, f, dist);
+    float x_saida;
+    float dx;
+    float numerador = 0.0;
+    float denominador = 0.0;
+    float motor_1[3] = {lento_1, normal_1, rapido_1};
+    float motor_2[3] = {lento_2, normal_2, rapido_2};
+    float distancia[3] = {perto, medio, longe};
+    int consequente[3][3][3] = {
+        {
+            {0, 0, 0},
+            {0, 0, 0},
+            {0, 0, 0}
+        },
+        {
+            {0, 0, 1},
+            {0, 1, 1},
+            {1, 1, 1}
+        },
+        {
+            {0, 1, 1},
+            {1, 1, 2},
+            {1, 2, 2}
+        }
+    };
+    for (x_saida = 0.0; x_saida <= c; x_saida += dx) {
+        float agregada = 0.0;
+
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                for (int k = 0; k < 3; k++) {
+    
+                    float alfa = minimo(
+                        minimo(motor_1[i], motor_2[j]),
+                        distancia[k]
+                    );
+    
+                    int conjunto = consequente[k][i][j];
+    
+                    float ativacao = minimo(
+                        alfa,
+                        saida(conjunto, a, b, c, x_saida)
+                    );
+    
+                    agregada = maximo(agregada, ativacao);
+                }
+            }
+        }
+
+        numerador += x_saida * agregada * dx;
+        denominador += agregada * dx;
+    }
+
+    float velocidade_saida = 0.0;
+    if (dist <= f) {
+        velocidade_saida = 0.0;
+    } else if (denominador > 0.0) {
+        velocidade_saida = numerador / denominador;
+    }
+    return velocidade_saida;
 }
