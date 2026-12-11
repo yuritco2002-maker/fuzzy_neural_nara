@@ -136,8 +136,8 @@ void callback_cmd_vel(const void * msgin){
   targetlinearVel = msg->linear.x;
   targetangularVel = msg->angular.z;
 
-  targetleftVel = targetlinearVel - (targetangularVel * WHEEL_LR_DISTANCE / 2.0);
-  targetrightVel = targetlinearVel + (targetangularVel * WHEEL_LR_DISTANCE / 2.0);
+  //targetleftVel = targetlinearVel - (targetangularVel * WHEEL_LR_DISTANCE / 2.0);
+  //targetrightVel = targetlinearVel + (targetangularVel * WHEEL_LR_DISTANCE / 2.0);
 }
 
 //=============================================================================
@@ -443,7 +443,7 @@ void callback_watchdog(rcl_timer_t * timer, int64_t last_call_time){
   if (timer == NULL) return;
 
   const uint32_t cycle_start_us = micros();
-  command_age_ms = millis() - watchdog_cmdvel || millis() - watchdog_lidar;
+  command_age_ms = millis() - watchdog_cmdvel;
   watchdog_active = command_age_ms >= CMD_TIMEOUT_MS;
 
   callback_fuzzy();

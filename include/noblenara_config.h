@@ -84,22 +84,14 @@
 // CONFIGURAÇÕES DO CONTROLADOR FUZZY
 //=============================================================================
 // Velocidade das rodas [m/s] (vale para a entrada e para a saída)
-//#define FUZZY_VEL_A 0.4f                // lento: pertinência 1 até aqui
-//#define FUZZY_VEL_B 0.7f                // normal: pico
-//#define FUZZY_VEL_C 1.0f                // rápido: pertinência 1 a partir daqui
-
-#define FUZZY_VEL_A 0.2f                // lento: pertinência 1 até aqui
-#define FUZZY_VEL_B 0.5f                // normal: pico
-#define FUZZY_VEL_C 1.0f                // rápido: pertinência 1 a partir daqui
+#define FUZZY_VEL_A 0.3f                // lento: pertinência 1 até aqui
+#define FUZZY_VEL_B 0.45f                // normal: pico
+#define FUZZY_VEL_C 0.7f                // rápido: pertinência 1 a partir daqui
 
 // Distância ao obstáculo [m]
-//#define FUZZY_DIST_D 3.0f               // perto: pertinência 1 até aqui
-//#define FUZZY_DIST_E 5.0f               // médio: pico
-//#define FUZZY_DIST_F 7.0f               // longe: pertinência 1 a partir daqui
-
-#define FUZZY_DIST_D 3.0f               // perto: pertinência 1 até aqui
-#define FUZZY_DIST_E 6.0f               // médio: pico
-#define FUZZY_DIST_F 8.0f               // longe: pertinência 1 a partir daqui
+#define FUZZY_DIST_D 1.0f               // perto: pertinência 1 até aqui
+#define FUZZY_DIST_E 2.5f               // médio: pico
+#define FUZZY_DIST_F 5.0f               // longe: pertinência 1 a partir daqui
 #define FUZZY_DIST_LIVRE 12.0f          // distância usada quando não há obstáculo
 
 #define FUZZY_DX 0.01f                  // passo da defuzzyficação [m/s]
