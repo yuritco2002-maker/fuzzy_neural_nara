@@ -76,7 +76,7 @@
 // ROS usa ângulo positivo para a ESQUERDA (anti-horário); o fuzzy usa positivo
 // para a DIREITA. Por isso o sinal é -1. Se o seu scan já vier no sentido
 // horário, troque para 1.0f.
-#define LIDAR_ANGLE_SIGN (-1.0f)
+#define LIDAR_ANGLE_SIGN (1.0f)
 #define LIDAR_ANGLE_OFFSET_DEG 0.0f     // correção de montagem do LiDAR (graus)
 #define LIDAR_SETOR_GRAUS 90.0f         // metade da abertura frontal considerada
 
@@ -84,14 +84,22 @@
 // CONFIGURAÇÕES DO CONTROLADOR FUZZY
 //=============================================================================
 // Velocidade das rodas [m/s] (vale para a entrada e para a saída)
+//#define FUZZY_VEL_A 0.4f                // lento: pertinência 1 até aqui
+//#define FUZZY_VEL_B 0.7f                // normal: pico
+//#define FUZZY_VEL_C 1.0f                // rápido: pertinência 1 a partir daqui
+
 #define FUZZY_VEL_A 0.2f                // lento: pertinência 1 até aqui
-#define FUZZY_VEL_B 0.6f                // normal: pico
+#define FUZZY_VEL_B 0.5f                // normal: pico
 #define FUZZY_VEL_C 1.0f                // rápido: pertinência 1 a partir daqui
 
 // Distância ao obstáculo [m]
-#define FUZZY_DIST_D 0.5f               // perto: pertinência 1 até aqui
-#define FUZZY_DIST_E 1.5f               // médio: pico
-#define FUZZY_DIST_F 3.0f               // longe: pertinência 1 a partir daqui
+//#define FUZZY_DIST_D 3.0f               // perto: pertinência 1 até aqui
+//#define FUZZY_DIST_E 5.0f               // médio: pico
+//#define FUZZY_DIST_F 7.0f               // longe: pertinência 1 a partir daqui
+
+#define FUZZY_DIST_D 3.0f               // perto: pertinência 1 até aqui
+#define FUZZY_DIST_E 6.0f               // médio: pico
+#define FUZZY_DIST_F 8.0f               // longe: pertinência 1 a partir daqui
 #define FUZZY_DIST_LIVRE 12.0f          // distância usada quando não há obstáculo
 
 #define FUZZY_DX 0.01f                  // passo da defuzzyficação [m/s]

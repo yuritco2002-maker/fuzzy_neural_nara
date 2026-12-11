@@ -98,7 +98,6 @@ float lidar_dist = FUZZY_DIST_LIVRE;      // distância do obstáculo mais próx
 float lidar_ang = 0.0;                    // ângulo do obstáculo [graus], negativo = esquerda
 unsigned long watchdog_lidar = 0;
 bool lidar_ok = false;                    // já chegou pelo menos um scan
-bool cmd_active = false;                  // cmd_vel pedindo movimento
 
 // Variáveis e Objetos do PID com TIMER Mode
 float input_left, output_left, setpoint_left;
@@ -148,14 +147,6 @@ void callback_cmd_vel(const void * msgin){
 void callback_scan(const void * msgin){
   const geometry_msgs__msg__PointStamped * msg = (const geometry_msgs__msg__PointStamped *) msgin;
 
-  // obstaculo_t obs = lidar_obstaculo(
-  //   msg->ranges.data, (int)msg->ranges.size,
-  //  msg->angle_min, msg->angle_increment,
-  //  msg->range_min, msg->range_max,
-  //  LIDAR_ANGLE_SIGN, LIDAR_ANGLE_OFFSET_DEG, LIDAR_SETOR_GRAUS,
-  //  FUZZY_DIST_LIVRE
-  //);
-
   float x = msg->point.x;
   float y = msg->point.y;
 
@@ -175,11 +166,11 @@ void callback_fuzzy(){
 
   if(!lidar_ok){ return; }
   // OBS: Reativar quando testar o código e for implementar de verdade!!!!
-  // if (!cmd_fresh || !cmd_active || !lidar_fresh) {
-  //   targetleftVel = 0.0;
-  //   targetrightVel = 0.0;
-  //   return;
-  // }
+  //if (!cmd_fresh || !lidar_fresh) {
+  //  targetleftVel = 0.0;
+  //  targetrightVel = 0.0;
+  //  return;
+  //}
 
   // Velocidades reais das rodas neste ciclo (m/s), calculadas em callback_encoder()
   float v_esq = (float)(newLeft / dt);
@@ -452,8 +443,13 @@ void callback_watchdog(rcl_timer_t * timer, int64_t last_call_time){
   if (timer == NULL) return;
 
   const uint32_t cycle_start_us = micros();
-  command_age_ms = millis() - watchdog_cmdvel;
+  command_age_ms = millis() - watchdog_cmdvel || millis() - watchdog_lidar;
   watchdog_active = command_age_ms >= CMD_TIMEOUT_MS;
+
+  callback_fuzzy();
+  callback_encoder();
+  // callback_imu();
+
   if (watchdog_active){
     targetleftVel  = 0.0;
     targetrightVel = 0.0;
@@ -465,9 +461,6 @@ void callback_watchdog(rcl_timer_t * timer, int64_t last_call_time){
     mcpwm_set_signal_low(MCPWM_UNIT_1, MCPWM_TIMER_0, MCPWM_GEN_B);
   }
 
-  callback_encoder();
-  // callback_imu();
-  callback_fuzzy();
   callback_motorcontrol();
   ++control_sequence;
   callback_wheel_telemetry(micros() - cycle_start_us);

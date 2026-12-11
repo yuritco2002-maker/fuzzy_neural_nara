@@ -22,9 +22,11 @@ class Relay(Node):
             10
         )
 
-    def callback(self, msg: LaserScan):
+    def callback(self, msg: LaserScan):       
         ranges = np.asarray(msg.ranges, dtype=np.float32)
-        valid = np.isfinite(ranges) & (ranges >= msg.range_min) & (ranges <= msg.range_max)
+        angles = msg.angle_min + np.arange(len(ranges)) * msg.angle_increment
+        
+        valid = np.isfinite(ranges) & (ranges >= msg.range_min) & (ranges <= msg.range_max) & (np.abs(angles) <= math.radians(90.0))
 
         if not valid.any():
             self.get_logger().warn('No valid readings')
