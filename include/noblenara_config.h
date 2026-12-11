@@ -68,7 +68,7 @@
 // Alcance do A2M12: 0.2 m a 12 m. Resolução de 0.225° (~1600 pontos/volta).
 // O tópico precisa ser reduzido (ex.: 1 ponto a cada 1-3°) para caber no
 // micro-ROS: o ESP32 só aceita até LIDAR_MAX_POINTS pontos por scan.
-#define LIDAR_TOPIC "/noblenara/scan_filtred"
+#define LIDAR_TOPIC "/noblenara/closest_obstacle"
 #define LIDAR_MAX_POINTS 360
 #define LIDAR_FRAME_ID_LEN 32
 #define LIDAR_TIMEOUT_MS 500            // sem scan por esse tempo -> cadeira para

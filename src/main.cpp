@@ -16,12 +16,13 @@
 #include <ESP32Encoder.h>
 #include <driver/mcpwm.h>
 #include "soc/mcpwm_periph.h"
+#include <math.h>
 
 #include <sensor_msgs/msg/imu.h>
 #include <nav_msgs/msg/odometry.h> 
 #include <geometry_msgs/msg/twist.h>
 #include <sensor_msgs/msg/battery_state.h>
-#include <sensor_msgs/msg/laser_scan.h>
+#include <geometry_msgs/msg/point_stamped.h>
 
 // MicroROS
 rclc_support_t support;
@@ -33,8 +34,8 @@ size_t ros_domain;
 
 rcl_subscription_t cmd_vel_sub;
 geometry_msgs__msg__Twist cmd_vel_msg;
-rcl_subscription_t scan_sub;
-sensor_msgs__msg__LaserScan scan_msg;
+rcl_subscription_t point_sub;
+geometry_msgs__msg__PointStamped point_msg;
 rcl_publisher_t encoder_pub;
 nav_msgs__msg__Odometry encoder_msg;
 rcl_publisher_t imu_pub;
@@ -92,8 +93,6 @@ unsigned long timehelper = 0;
 float dt = 0;
 unsigned long watchdog_cmdvel = 0;
 
-static float scan_ranges_buf[LIDAR_MAX_POINTS];
-static float scan_intensities_buf[LIDAR_MAX_POINTS];
 static char scan_frame_buf[LIDAR_FRAME_ID_LEN];
 float lidar_dist = FUZZY_DIST_LIVRE;      // distância do obstáculo mais próximo [m]
 float lidar_ang = 0.0;                    // ângulo do obstáculo [graus], negativo = esquerda
@@ -147,18 +146,22 @@ void callback_cmd_vel(const void * msgin){
 
 // Recebe o scan do LiDAR e extrai o obstáculo mais próximo (distância e ângulo)
 void callback_scan(const void * msgin){
-  const sensor_msgs__msg__LaserScan * msg = (const sensor_msgs__msg__LaserScan *) msgin;
+  const geometry_msgs__msg__PointStamped * msg = (const geometry_msgs__msg__PointStamped *) msgin;
 
-  obstaculo_t obs = lidar_obstaculo(
-    msg->ranges.data, (int)msg->ranges.size,
-    msg->angle_min, msg->angle_increment,
-    msg->range_min, msg->range_max,
-    LIDAR_ANGLE_SIGN, LIDAR_ANGLE_OFFSET_DEG, LIDAR_SETOR_GRAUS,
-    FUZZY_DIST_LIVRE
-  );
+  // obstaculo_t obs = lidar_obstaculo(
+  //   msg->ranges.data, (int)msg->ranges.size,
+  //  msg->angle_min, msg->angle_increment,
+  //  msg->range_min, msg->range_max,
+  //  LIDAR_ANGLE_SIGN, LIDAR_ANGLE_OFFSET_DEG, LIDAR_SETOR_GRAUS,
+  //  FUZZY_DIST_LIVRE
+  //);
 
-  lidar_dist = obs.distancia;
-  lidar_ang = obs.angulo;
+  float x = msg->point.x;
+  float y = msg->point.y;
+
+  lidar_dist = hypotf(x, y);
+  lidar_ang  = LIDAR_ANGLE_SIGN * (atan2f(y, x) * RAD_TO_DEG) + LIDAR_ANGLE_OFFSET_DEG;
+  
   watchdog_lidar = millis();
   lidar_ok = true;
 }
@@ -171,7 +174,7 @@ void callback_fuzzy(){
   bool lidar_fresh = lidar_ok && ((now - watchdog_lidar) < LIDAR_TIMEOUT_MS);
 
   if(!lidar_ok){ return; }
-  // Sem comando, ou sem dados do LiDAR: cadeira parada
+  // OBS: Reativar quando testar o código e for implementar de verdade!!!!
   // if (!cmd_fresh || !cmd_active || !lidar_fresh) {
   //   targetleftVel = 0.0;
   //   targetrightVel = 0.0;
@@ -605,7 +608,7 @@ void setup() {
   sensor_msgs__msg__BatteryState__init(&battery_msg);
   nav_msgs__msg__Odometry__init(&encoder_msg);
   // sensor_msgs__msg__Imu__init(&imu_msg);
-  sensor_msgs__msg__LaserScan__init(&scan_msg);
+  geometry_msgs__msg__PointStamped__init(&point_msg);
   noblenara_interface__srv__SetPID_Request__init(&pid_request_msg);
   noblenara_interface__srv__SetPID_Response__init(&pid_response_msg);
   noblenara_interface__msg__WheelTelemetry__init(&wheel_telemetry_msg);
@@ -630,6 +633,10 @@ void setup() {
 
   // imu_msg.orientation_covariance[0] = -1.0;
 
+  point_msg.header.frame_id.data = scan_frame_buf;
+  point_msg.header.frame_id.capacity = LIDAR_FRAME_ID_LEN;  // must be >= strlen("laser_frame")+1 = 12
+  point_msg.header.frame_id.size = 0;
+
   battery_msg.present = true;
   battery_msg.power_supply_status = sensor_msgs__msg__BatteryState__POWER_SUPPLY_STATUS_DISCHARGING;
   battery_msg.power_supply_health = sensor_msgs__msg__BatteryState__POWER_SUPPLY_HEALTH_GOOD;
@@ -639,19 +646,6 @@ void setup() {
   battery_msg.cell_voltage.data = cell_data;
   battery_msg.cell_voltage.capacity = 2;
   battery_msg.cell_voltage.size = 0;
-
-  // LaserScan recebido: se o scan tiver mais pontos que a capacidade, a mensagem é descartada
-  scan_msg.ranges.data = scan_ranges_buf;
-  scan_msg.ranges.capacity = LIDAR_MAX_POINTS;
-  scan_msg.ranges.size = 0;
-
-  scan_msg.intensities.data = scan_intensities_buf;
-  scan_msg.intensities.capacity = LIDAR_MAX_POINTS;
-  scan_msg.intensities.size = 0;
-
-  scan_msg.header.frame_id.data = scan_frame_buf;
-  scan_msg.header.frame_id.capacity = LIDAR_FRAME_ID_LEN;
-  scan_msg.header.frame_id.size = 0;
 
   rclc_publisher_init_default(
     &encoder_pub,
@@ -686,9 +680,9 @@ void setup() {
   // scan_qos.depth = 1;
 
   rclc_subscription_init(
-    &scan_sub,
+    &point_sub,
     &node,
-    ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, LaserScan),
+    ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, PointStamped),
     LIDAR_TOPIC,
     &cmd_vel_qos
   );
@@ -704,7 +698,7 @@ void setup() {
     WHEEL_TELEMETRY_TOPIC
 );
 
-wheel_telemetry_ready = (ret == RCL_RET_OK);
+  wheel_telemetry_ready = (ret == RCL_RET_OK);
 
   // Timer e Executor
   rclc_timer_init_default2(&timer_watchdog, &support, RCL_MS_TO_NS(WATCHDOG_PUBLISH_RATE), callback_watchdog, true);
@@ -713,7 +707,7 @@ wheel_telemetry_ready = (ret == RCL_RET_OK);
   rclc_executor_add_timer(&executor, &timer_watchdog);
   rclc_executor_add_timer(&executor, &timer_battery);
   rclc_executor_add_subscription(&executor, &cmd_vel_sub, &cmd_vel_msg, &callback_cmd_vel, ON_NEW_DATA);
-  rclc_executor_add_subscription(&executor, &scan_sub, &scan_msg, &callback_scan, ON_NEW_DATA);
+  rclc_executor_add_subscription(&executor, &point_sub, &point_msg, &callback_scan, ON_NEW_DATA);
   rclc_executor_add_service(&executor, &pid_service, &pid_request_msg, &pid_response_msg, service_callback);
 }
 
